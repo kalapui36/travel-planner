@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Gemini AI를 활용하여 맞춤형 여행 일정을 자동으로 생성하는 스마트 여행 플래너입니다." />
+  <title>AI 여행 플래너 — Gemini로 완벽한 일정 만들기</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- ===== Hero Header ===== -->
+    <header class="hero-header">
+      <div class="hero-icon">✈️</div>
+      <h1 class="hero-title">AI 여행 플래너</h1>
+      <p class="hero-subtitle">Gemini AI가 당신만을 위한 완벽한 여행 일정을 만들어 드립니다</p>
+      <button class="load-trips-btn" id="load-trips-btn">📂 저장된 여행 불러오기</button>
+    </header>
+
+    <!-- ===== Travel Basic Info ===== -->
+    <section class="section-card" id="travel-info-card">
+      <div class="section-header">
+        <div class="section-icon travel">🗺️</div>
+        <h2 class="section-title">여행 기본 정보</h2>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="form-label" for="trip-title">여행 제목</label>
+          <input class="form-input" type="text" id="trip-title" placeholder="예) 도쿄 미식 여행" />
+        </div>
+
+        <div class="form-group full-width">
+          <label class="form-label" for="trip-destination">여행 장소</label>
+          <input class="form-input" type="text" id="trip-destination" placeholder="예) 일본 도쿄" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="trip-start">출발일</label>
+          <input class="form-input" type="date" id="trip-start" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="trip-end">도착일 (귀국일)</label>
+          <input class="form-input" type="date" id="trip-end" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="trip-people">인원수</label>
+          <input class="form-input" type="number" id="trip-people" min="1" max="50" value="2" placeholder="2" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="trip-budget">예산 (원)</label>
+          <input class="form-input" type="text" id="trip-budget" placeholder="예) 3,000,000" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Travel Style ===== -->
+    <section class="section-card" id="travel-style-card">
+      <div class="section-header">
+        <div class="section-icon style">🎯</div>
+        <h2 class="section-title">여행 스타일</h2>
+      </div>
+
+      <div class="style-sliders">
+        <!-- Sightseeing -->
+        <div class="style-item">
+          <div class="style-label-row">
+            <span class="style-name"><span class="style-emoji">🏛️</span> 관광</span>
+            <span class="style-value sightseeing" id="val-sightseeing">25%</span>
+          </div>
+          <div class="slider-track">
+            <div class="slider-fill sightseeing" id="fill-sightseeing" style="width:25%"></div>
+            <input type="range" class="sightseeing" id="slider-sightseeing" min="0" max="100" value="25" />
+          </div>
+        </div>
+
+        <!-- Shopping -->
+        <div class="style-item">
+          <div class="style-label-row">
+            <span class="style-name"><span class="style-emoji">🛍️</span> 쇼핑</span>
+            <span class="style-value shopping" id="val-shopping">25%</span>
+          </div>
+          <div class="slider-track">
+            <div class="slider-fill shopping" id="fill-shopping" style="width:25%"></div>
+            <input type="range" class="shopping" id="slider-shopping" min="0" max="100" value="25" />
+          </div>
+        </div>
+
+        <!-- Experience -->
+        <div class="style-item">
+          <div class="style-label-row">
+            <span class="style-name"><span class="style-emoji">🎿</span> 체험</span>
+            <span class="style-value experience" id="val-experience">25%</span>
+          </div>
+          <div class="slider-track">
+            <div class="slider-fill experience" id="fill-experience" style="width:25%"></div>
+            <input type="range" class="experience" id="slider-experience" min="0" max="100" value="25" />
+          </div>
+        </div>
+
+        <!-- Food -->
+        <div class="style-item">
+          <div class="style-label-row">
+            <span class="style-name"><span class="style-emoji">🍽️</span> 식도락</span>
+            <span class="style-value food" id="val-food">25%</span>
+          </div>
+          <div class="slider-track">
+            <div class="slider-fill food" id="fill-food" style="width:25%"></div>
+            <input type="range" class="food" id="slider-food" min="0" max="100" value="25" />
+          </div>
+        </div>
+
+        <!-- Total -->
+        <div class="style-total-bar valid" id="style-total-bar">
+          <span class="style-total-label">합계</span>
+          <span class="style-total-value valid" id="style-total-value">100%</span>
+        </div>
+        <p class="style-total-hint" id="style-total-hint">4개 분야의 합이 100%가 되어야 합니다</p>
+      </div>
+    </section>
+
+    <!-- ===== Generate Button ===== -->
+    <div class="generate-btn-wrapper">
+      <button class="generate-btn" id="generate-btn">📋 여행 일정 패널 만들기</button>
+    </div>
+
+    <!-- ===== Results Section ===== -->
+    <div id="results-section">
+
+      <!-- Summary -->
+      <section class="section-card summary-card" id="summary-card">
+        <div class="section-header">
+          <div class="section-icon travel">📊</div>
+          <h2 class="section-title">여행 요약</h2>
+          <button class="save-trip-btn" id="save-trip-btn">💾 여행 저장</button>
+        </div>
+        <div class="summary-grid" id="summary-grid">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- API Config -->
+      <section class="section-card" id="api-config-card">
+        <div class="section-header">
+          <div class="section-icon ai">🤖</div>
+          <h2 class="section-title">API 설정</h2>
+        </div>
+
+        <!-- Gemini Config -->
+        <h3 class="config-sub-title">Gemini AI</h3>
+        <div class="api-config-row">
+          <div class="form-group">
+            <label class="form-label" for="api-key">Gemini API Key</label>
+            <input class="form-input api-key-input" type="password" id="api-key" placeholder="AIza..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="model-select">모델 선택</label>
+            <select class="form-select" id="model-select">
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+            </select>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Day Panels -->
+      <div class="panels-container" id="panels-container">
+        <!-- Dynamically generated -->
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ===== Modal: Day Preference ===== -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-container" id="modal-container">
+      
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-header-icon">✨</span>
+          <div>
+            <h3 class="modal-title" id="modal-title">1일차 일정 설정</h3>
+            <p class="modal-subtitle" id="modal-subtitle">7월 9일 (수)</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="modal-close-btn" aria-label="닫기">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body">
+
+        <!-- 1. Travel Preference Chips -->
+        <div class="modal-section">
+          <label class="modal-section-label">🎨 이 날의 여행 취향</label>
+          <p class="modal-section-desc">원하는 스타일을 여러 개 선택할 수 있어요</p>
+          <div class="chip-group" id="chip-group">
+            <button class="chip" data-value="관광 위주">🏛️ 관광 위주</button>
+            <button class="chip" data-value="맛집 위주">🍜 맛집 위주</button>
+            <button class="chip" data-value="카페 투어">☕ 카페 투어</button>
+            <button class="chip" data-value="체험 위주">🎭 체험 위주</button>
+            <button class="chip" data-value="여유 있는 여행">🌿 여유 있는 여행</button>
+            <button class="chip" data-value="쇼핑 위주">🛍️ 쇼핑 위주</button>
+            <button class="chip" data-value="야경/나이트라이프">🌃 야경/나이트라이프</button>
+            <button class="chip" data-value="자연/힐링">🌊 자연/힐링</button>
+            <button class="chip" data-value="역사/문화 탐방">📜 역사/문화 탐방</button>
+            <button class="chip" data-value="포토 스팟">📸 포토 스팟</button>
+            <button class="chip" data-value="로컬 체험">🏘️ 로컬 체험</button>
+            <button class="chip" data-value="액티비티/스포츠">⛷️ 액티비티/스포츠</button>
+          </div>
+        </div>
+
+        <!-- 2. Weather -->
+        <div class="modal-section">
+          <label class="modal-section-label" for="modal-weather">🌤️ 예상 날씨</label>
+          <div class="chip-group" id="weather-chip-group">
+            <button class="chip weather-chip" data-value="☀️ 맑음">☀️ 맑음</button>
+            <button class="chip weather-chip" data-value="⛅ 구름 조금">⛅ 구름 조금</button>
+            <button class="chip weather-chip" data-value="☁️ 흐림">☁️ 흐림</button>
+            <button class="chip weather-chip" data-value="🌧️ 비">🌧️ 비</button>
+            <button class="chip weather-chip" data-value="❄️ 눈">❄️ 눈</button>
+            <button class="chip weather-chip" data-value="🌡️ 무더위">🌡️ 무더위</button>
+            <button class="chip weather-chip" data-value="🥶 한파">🥶 한파</button>
+          </div>
+        </div>
+
+        <!-- 3. Program Count -->
+        <div class="modal-section">
+          <label class="modal-section-label">📋 프로그램 개수</label>
+          <div class="program-count-row">
+            <input type="range" class="program-slider" id="modal-program-count" min="3" max="10" value="5" />
+            <span class="program-count-badge" id="program-count-badge">5개</span>
+          </div>
+          <div class="program-count-labels">
+            <span>3개 (여유롭게)</span>
+            <span>10개 (알차게)</span>
+          </div>
+        </div>
+
+        <!-- 4. Additional Requirements -->
+        <div class="modal-section">
+          <label class="modal-section-label" for="modal-requirements">💬 추가 요구사항</label>
+          <textarea class="modal-textarea" id="modal-requirements" rows="3" placeholder="예) 아이와 함께하는 여행이라 유모차 이동이 편한 곳 위주로, 점심은 꼭 라멘 맛집으로..."></textarea>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <button class="modal-cancel-btn" id="modal-cancel-btn">취소</button>
+        <button class="modal-submit-btn" id="modal-submit-btn">
+          <span class="sparkle">✨</span>
+          AI 일정 생성하기
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== Modal: Saved Trips ===== -->
+  <div class="modal-overlay" id="trips-modal-overlay">
+    <div class="modal-container trips-modal">
+
+      <div class="modal-header">
+        <div class="modal-header-info">
+          <span class="modal-header-icon">📂</span>
+          <div>
+            <h3 class="modal-title">저장된 여행</h3>
+            <p class="modal-subtitle">이전에 저장한 여행을 불러옵니다</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="trips-modal-close-btn" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="modal-body" id="trips-modal-body">
+        <div class="empty-state">
+          <div class="empty-state-icon">📭</div>
+          <div class="empty-state-text">Supabase 설정 후 이용할 수 있습니다</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
